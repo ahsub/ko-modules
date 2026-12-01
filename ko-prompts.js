@@ -1,6 +1,9 @@
 /**
  * ko-prompts.js — UnderlyingIQ Strategy Prompts Module
  * ══════════════════════════════════════════════════════════════════
+ *  Version: 2.56.1 (01.12.2026) — SUITE №81 Nachtrag nach KI-Test (Lauf 1, neuer
+ *  Stand): Gleichstandsregel ausdruecklich auch fuer den gesamten Abschnitt 9
+ *  (abschnitt9, nur Public-9-Punkte-Prompt; EIC und uebrige Regeln unveraendert).
  *  Version: 2.56.0 (01.12.2026) — SUITE №81 "STRATEGIE-AUSGABEN: GATE-KONTEXT
  *  UND BELEGPFLICHT" (Prüf-Branch impl-81-strategie-ausgaben, nicht deployt).
  *  Nur Prompt-Texte, keine Scoring-/Gate-/Auswahl-Logik, EIC-Prompt unveraendert:
@@ -4527,7 +4530,20 @@ Das bedeutet konkret:
     var abschnitt7 = skipAbschnitt78 ? '' : abschnitt78Parts.abschnitt7;
     var abschnitt8 = skipAbschnitt78 ? '' : abschnitt78Parts.abschnitt8;
 
-    var abschnitt9 = '9. ENTSCHEIDUNGSRAHMEN: max. 4 Sätze. Statt die in '
+    var abschnitt9 = '9. ENTSCHEIDUNGSRAHMEN: max. 4 Sätze. '
+      + 'GLEICHSTAND (SUITE №81, Nachtrag 01.12.2026 nach Testbefund — hat '
+      + 'VORRANG vor allen folgenden Formulierungsvorgaben dieses Abschnitts): '
+      + 'Haben die in Abschnitt 3 genannten Titel einen IDENTISCHEN '
+      + 'Strategie-Score, gilt für den GESAMTEN Abschnitt 9 einschließlich '
+      + 'jeder zusammenfassenden Bewertung: NIEMALS „höchster Strategy Fit“, '
+      + '„höchste Übereinstimmung“, „stärkster Kandidat“, „Spitzenreiter“ oder '
+      + 'eine andere Formulierung, die einen einzelnen Titel ODER die Gruppe '
+      + 'als eindeutigen Sieger ausweist. Abschnitt 9 beginnt dann sinngemäß '
+      + 'mit: „[Titel 1], [Titel 2] und [Titel 3] bilden im betrachteten '
+      + 'Snapshot eine Top-Kohorte mit identischem Strategie-Score; eine '
+      + 'Rangfolge unter ihnen ist durch den Score nicht begründet.“ Danach '
+      + 'Unterschiede nur je Einzelmerkmal (siehe unten). '
+      + 'Statt die in '
       + 'Abschnitt 3 genannten Titel nur als reine Liste zu wiederholen: wo '
       + 'sinnvoll, je Titel EIN kurzer, differenzierender Halbsatz, worin '
       + 'sich sein Profil innerhalb der Bewertungskriterien von den anderen '
@@ -7268,7 +7284,7 @@ Das ist der eigentliche Mehrwert des EIC-Modus.
 
   // ── PUBLIC API ─────────────────────────────────────────────────────────────
   const KoPrompts = {
-    VERSION: '2.56.0',
+    VERSION: '2.56.1',
 
     STRATEGIES,
     KI_ANTI_HALLUZINATION,
