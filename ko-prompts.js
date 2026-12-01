@@ -1,6 +1,20 @@
 /**
  * ko-prompts.js — UnderlyingIQ Strategy Prompts Module
  * ══════════════════════════════════════════════════════════════════
+ *  Version: 2.56.0 (01.12.2026) — SUITE №81 "STRATEGIE-AUSGABEN: GATE-KONTEXT
+ *  UND BELEGPFLICHT" (Prüf-Branch impl-81-strategie-ausgaben, nicht deployt).
+ *  Nur Prompt-Texte, keine Scoring-/Gate-/Auswahl-Logik, EIC-Prompt unveraendert:
+ *  (1) P1 _strategyGateBlock(ctx) in beiden Public-Buildern: Strategie-Gate
+ *      aus ctx.strategyGate, getrennt von Markov-Filter und Strategie-Score;
+ *      fehlt es, wird ausdruecklich "nicht übergeben" ausgegeben.
+ *  (2) P2–P6 Guardrail j (_belegGrenzenGuardrail(), 9-Punkte-Public):
+ *      VCP-Beleggrenze, kein Ausbruch/Pivot, 52W ≠ EMA50, Gleichstand/
+ *      Score-Ebenen, Kennzahlen nur mit Quellenkennzeichen, keine
+ *      Scheingenauigkeit.
+ *  (3) Abschnitt 3/7: Gleichstand-Satzrahmen (Top-Kohorte) statt
+ *      "höchster Strategy Fit"/"höchste Übereinstimmung" bei Gleichstand.
+ *  (4) principleText momentum: Pivot als "von UIQ nicht geprüft",
+ *      Stop-Loss-/Ergebnisangaben als Angaben des Autors gekennzeichnet.
  *  Version: 2.55.0 (28.09.2026) — "PUBLIC-OUTPUT-DESKRIPTIV" (Batch 1 der
  *  Public-UI-Bereinigung, Umbauplan Punkte 2.9 + 2.10; Anlass: Bestandsauf-
  *  nahme vom 28.09.2026 vor Beta-Vorbereitung). Keine Logik-/Scoring-
@@ -4043,6 +4057,7 @@ Das bedeutet konkret:
       + 'ausschliesslich vorliegende Messdaten anhand transparenter, unten '
       + 'genannter Kriterien eingeordnet.\n\n'
       + (ctx.marktkontext || '')
+      + '\n\n' + _strategyGateBlock(ctx)
       + '\n\nBEWERTUNGSKRITERIEN ' + o.stratName.toUpperCase() + ':\n'
       + _publicKriterienBlock(o.focus) + '\n\n'
       + 'AUFGABE:\n'
@@ -4101,6 +4116,85 @@ Das bedeutet konkret:
   // neues opt-in ueber ctx.skipAbschnitt78) genutzt werden kann, ohne die
   // Guardrail-Texte doppelt zu pflegen (Multiple-Sources-of-Truth-Risiko
   // vermeiden, s. wiederholte Faelle dieser Art in der Aenderungshistorie).
+  // ── SUITE №81 (01.12.2026): Gate-Kontext und Belegpflicht ─────────────
+  // P1: drei Ebenen getrennt. ctx.strategyGate = { stratId, color, note,
+  // source, asOf, candidatesAsOf } wird vom Aufrufer gesetzt (index.html).
+  // Fehlt es (z.B. naechtlicher Public Digest, der kein Strategie-Gate
+  // kennt), sagt der Block das ausdruecklich — die KI darf dann keine
+  // Aussage zur Strategie-Freigabe treffen (Schutzregel „keine
+  // Scheingenauigkeit“).
+  function _strategyGateBlock(ctx) {
+    var g = ctx && ctx.strategyGate;
+    var ebenen = 'EBENEN (nie gleichsetzen): (1) Markov-2.0-Filter = Indexebene '
+      + '(z.B. LONG_OK/SHORT_OK/FLAT), keine Strategie-Freigabe; (2) Strategie-Gate '
+      + '= Freigabestatus dieser Strategie (grün/gelb/rot); (3) Strategie-Score '
+      + '(z.B. SEPA-Score) = technische Eignung des Einzeltitels; Composite-Score/'
+      + 'Grade = technischer Gesamt-Score, nicht der Strategie-Score. Ein hoher '
+      + 'Strategie-Score ist weder eine Strategie-Freigabe noch eine '
+      + 'Einstiegsempfehlung.';
+    if (!g || !g.color) {
+      return 'STRATEGIE-GATE: nicht übergeben. Keine Aussage über die '
+        + 'Freigabe dieser Strategie treffen und den Markov-2.0-Filter nicht als '
+        + 'Strategie-Freigabe darstellen. ' + ebenen;
+    }
+    var farbe = g.color === 'green' ? 'grün'
+      : (g.color === 'amber' || g.color === 'yellow') ? 'gelb'
+      : g.color === 'red' ? 'rot' : String(g.color);
+    return 'STRATEGIE-GATE (' + (g.stratId || 'Strategie') + '): ' + farbe
+      + (g.note ? ' (' + g.note + ')' : '')
+      + (g.source ? ' · Quelle: ' + g.source : '')
+      + (g.asOf ? ' · Stand Gate: ' + g.asOf : '')
+      + (g.candidatesAsOf ? ' · Stand Kandidaten: ' + g.candidatesAsOf : '')
+      + '. Diesen Status in Abschnitt 1 oder 2 ausdrücklich als Strategie-Gate '
+      + 'benennen, getrennt vom Markov-2.0-Filter. Grün bedeutet nur, dass die '
+      + 'Strategie im aktuellen Regime freigegeben ist — keine Kauf- oder '
+      + 'Handelsfreigabe für einen Titel. ' + ebenen;
+  }
+
+  // P2–P6: Beleggrenzen der UIQ-Daten (Reviewer-Befunde zur oeffentlichen
+  // Momentum-Ausgabe 01.12.2026). Gilt fuer alle Public-9-Punkte-Prompts.
+  function _belegGrenzenGuardrail() {
+    return 'j) BELEGGRENZEN DER UIQ-DATEN (SUITE №81, 01.12.2026 — gelten '
+      + 'für alle Abschnitte):\n'
+      + '  j1) VCP: UIQ erkennt nur eine PREISVERENGUNG (VCP-C = Anzahl '
+      + 'Kontraktionen, VCP-Last = Spanne der letzten Kontraktion). So benennen: '
+      + '„von UIQ erkannte Preisverengung“. Das VOLUMEN getrennt und nur anhand '
+      + 'VCP-VolContr beurteilen (Volumen der letzten Kontraktion relativ zum '
+      + '20-Tage-Schnitt): Werte ab 1,0 = kein Volumenrückgang; Werte unter 1,0 '
+      + '= unter dem Schnitt; erst Werte unter 0,6 bezeichnet UIQ als stark '
+      + 'zurückgegangenes Volumen. NIEMALS „bestätigtes VCP“, „klassisches VCP“ '
+      + 'oder „bestätigte VCP-Muster“ allein aus der Preisverengung ableiten.\n'
+      + '  j2) AUSBRUCH/PIVOT: UIQ berechnet weder einen Pivot noch ein '
+      + 'Ausbruchsereignis. VCP-BrkVol ist nur das Volumenverhältnis des '
+      + 'LETZTEN Handelstags zum 20-Tage-Schnitt — so benennen, NIEMALS '
+      + '„Ausbruchsvolumen“, „bestätigter Ausbruch“ oder „Ausbruch über den '
+      + 'Pivot“. Kriterien aus dem STRATEGIEPRINZIP, die UIQ nicht berechnet '
+      + '(Pivot, Ausbruch aus einer Base, Ausbruch mit ansteigendem Volumen), '
+      + 'als „von UIQ nicht geprüft“ kennzeichnen, NIEMALS als erfüllt '
+      + 'darstellen. Widerspricht ein vorhandener Wert einem Prinzip-Kriterium '
+      + '(z.B. rückläufiger OBV-Trend bei verlangter Akkumulation), den '
+      + 'Widerspruch ausdrücklich benennen.\n'
+      + '  j3) 52W-HOCH ≠ EMA50: Abstand zum 52-Wochen-Hoch und Abstand zum '
+      + 'EMA50 sind verschiedene Größen; NIEMALS aus dem einen auf das andere '
+      + 'schließen. Aussagen über einen Rücksetzer zum EMA50 nur mit dem '
+      + 'EMA50-Abstand (aus Kurs und EMA50 der Eingabe), nicht aus dem '
+      + '52W-Abstand. Nähe zum 52W-Hoch ist kein Pivot und kein Ausbruch.\n'
+      + '  j4) GLEICHSTAND UND SCORE-EBENEN: bei identischem Strategie-Score '
+      + 'Top-Kohorte ohne Rangfolge (siehe Abschnitt 3 und 9); keine '
+      + 'Behauptung, die genannten Titel seien im Universum am besten, wenn '
+      + 'weitere Titel denselben (z.B. gedeckelten) Wert haben können. '
+      + '„Grade“/Composite-Score und Strategie-Score (z.B. SEPA) getrennt '
+      + 'benennen und nie als denselben Beleg anführen.\n'
+      + '  j5) QUELLEN UND KENNZAHLEN: Zahlen zu Stop-Loss, Verlust, Gewinn, '
+      + 'Trefferquote oder Chance-Risiko-Verhältnis nur so wiedergeben, wie '
+      + 'sie im STRATEGIEPRINZIP einschließlich ihres Quellenkennzeichens '
+      + 'stehen; keine eigenen Zahlen, keine zusätzlichen Quellenangaben '
+      + 'erfinden.\n'
+      + '  j6) KEINE SCHEINGENAUIGKEIT: fehlt ein Wert in der Eingabe, '
+      + '„liegt nicht vor“ schreiben statt einer sprachlich überzeugenden '
+      + 'Ersatzaussage.\n';
+  }
+
   function _buildAbschnitt78(o) {
     var istOptionsLocal = !!o.istOptionsStrategie;
     var modellGrenzeZusatz = istOptionsLocal
@@ -4125,7 +4219,13 @@ Das bedeutet konkret:
       + 'was sich aus den vorliegenden Modelldaten für die genannten Titel '
       + 'TATSÄCHLICH ableiten lässt (z.B. "Die genannten Titel weisen '
       + 'innerhalb des analysierten Universums die höchste Übereinstimmung '
-      + 'mit den definierten ' + o.stratName + '-Kriterien auf."). Strikt '
+      + 'mit den definierten ' + o.stratName + '-Kriterien auf."). '
+      + 'GLEICHSTAND (SUITE №81, 01.12.2026): Liegen die genannten Titel '
+      + 'auf einem identischen (z.B. gedeckelten) Strategie-Score, NICHT '
+      + '"die höchste Übereinstimmung" behaupten, sondern z.B. "Die '
+      + 'genannten Titel gehören zu den Titeln mit dem höchsten '
+      + o.stratName + '-Kriterien-Score im analysierten Universum; '
+      + 'weitere Titel können denselben Wert aufweisen." Strikt '
       + 'von Abschnitt 8 getrennt halten — Abschnitt 7 sagt, was das Modell '
       + 'WEISS, Abschnitt 8 sagt, was es NICHT weiß/entscheiden kann. '
       + 'Niemals vermischen (Kernanliegen des externen Reviewer-Feedbacks '
@@ -4251,6 +4351,15 @@ Das bedeutet konkret:
             : ('sinngemäß: "Folgende Titel weisen im betrachteten Snapshot den '
                + 'höchsten Strategy Fit auf (Rangfolge gemäß UIQ-Kriterien-Score, '
                + 'keine Anlageempfehlung): [Titel 1], [Titel 2], [Titel 3]." '))
+        + 'GLEICHSTAND (SUITE №81, 01.12.2026): Haben die genannten Titel '
+        + 'einen IDENTISCHEN Strategie-Score, ersetzt dieser Satzrahmen den '
+        + 'obigen: "Folgende Titel bilden im betrachteten Snapshot die '
+        + 'Top-Kohorte mit identischem UIQ-Kriterien-Score (keine Rangfolge '
+        + 'unter ihnen, keine Anlageempfehlung): [Titel 1], [Titel 2], '
+        + '[Titel 3]." — Tickerformat wie oben. Dann weder "höchster '
+        + 'Strategy Fit" noch eine Rangfolge für einzelne dieser Titel; die '
+        + 'Titel in Abschnitt 3 und 9 in DERSELBEN Reihenfolge wie in der '
+        + 'Eingabe nennen. '
         + 'NIEMALS "Reihenfolge ohne Wertung" hier verwenden (korrigierter '
         + 'Fund 03.09.2026 — im Gegensatz zum holding_review-Zweig liegt '
         + 'hier tatsächlich eine kriterienbasierte Rangfolge vor; sie '
@@ -4481,6 +4590,7 @@ Das bedeutet konkret:
       + 'genannter Kriterien eingeordnet.\n\n'
       + o.rolle + '\n\n'
       + (ctx.marktkontext || '')
+      + '\n\n' + _strategyGateBlock(ctx)
       + '\n\nBEWERTUNGSKRITERIEN ' + o.stratName.toUpperCase() + ':\n'
       + _publicKriterienBlock(o.focus) + '\n\n'
       + (o.principle
@@ -4708,7 +4818,8 @@ Das bedeutet konkret:
       + 'den jeweils höheren/niedrigeren einzeln benennen (z.B. "JNJ weist '
       + 'mit 87%ile das höchste IVP auf, PJP liegt mit 84%ile knapp '
       + 'darunter"), NIEMALS "teilt"/"gemeinsam" bei nur ähnlicher '
-      + 'Größenordnung.\n\n'
+      + 'Größenordnung.\n'
+      + _belegGrenzenGuardrail() + '\n'
       + 'AUFGABE (9-Punkte-Schema, 03.09.2026 — externes Reviewer-Feedback, '
       + 'gemeinsam für alle 14 UIQ-Strategien):\n'
       + '1. MARKT-/REGIME-KONTEXT: Fasse das aktuelle Marktregime anhand der '
@@ -5962,7 +6073,7 @@ Das ist der eigentliche Mehrwert des EIC-Modus.
         // titel-Picking wie hier — einzig der 12-Monats-Lookback als
         // akademisch etablierter Standard fuer Momentum-Messung uebernommen,
         // als Hintergrundwissen, NICHT als direkt zu implementierende Regel.
-        var principleText = 'Momentum/SEPA-Setups folgen der Minervini-Methode (Stage-2-Analyse): gesucht werden Aktien in einer bereits bestätigten Aufwärtsphase (Stage 2) — erkennbar an einer bullischen Anordnung der gleitenden Durchschnitte, starker relativer Stärke gegenüber dem Gesamtmarkt und einem Volumenmuster, das eher Akkumulation als Distribution zeigt. Die Strategie kauft keine fallenden Kurse, sondern bereits etablierte Trends — idealerweise beim ersten Rücksetzer zum EMA50 statt am ersten Ausbruchsimpuls selbst. Reines Direktinvestment ohne Hebel und ohne Optionskomponente: die Rendite kommt ausschließlich aus der Kursbewegung der Aktie selbst. Pivot Point (Minervini): der optimale Einstiegspunkt ist der Moment, in dem der Kurs durch die obere Grenze einer Konsolidierung ("Base") mit ansteigendem Volumen ausbricht — so nah wie möglich am Pivot kaufen, ohne dem Kurs um mehr als wenige Prozentpunkte hinterherzujagen. Stop-Loss (Minervini): niemals mehr als 8-10% unter Einstieg (harte Obergrenze), Faustregel meist 7-8%; sein tatsächlich realisierter Durchschnittsverlust liegt bei ca. 4-5% (Hälfte des Maximums) bei durchschnittlichem Gewinn von ca. 15% — ein Chance-Risiko-Verhältnis von grob 3:1, das bereits bei einer Trefferquote von nur ca. einem Drittel profitabel ist. Sobald eine Position einen Gewinn erreicht, der ein Vielfaches des ursprünglichen Stop-Loss beträgt, wird der Stop auf Breakeven nachgezogen (kein fixer Prozentwert, sondern ein Verhältnis zum eigenen Risiko). WICHTIGE METHODISCHE KLARSTELLUNG (ERGÄNZT 09.09.2026): Momentum als solches ist akademisch breit validiert — Minervini/SEPA selbst ist dagegen KEINE wissenschaftlich validierte Faktortheorie, sondern operationalisiert mehrere empirisch/theoretisch bekannte Komponenten (Momentum, relative Stärke, Trendpersistenz, Breakouts, Volumenbestätigung) zu einem regelbasierten, praktischen Entry-Framework. NIEMALS formulieren "die wissenschaftliche Literatur bestätigt Minervini" — stattdessen: Minervini/SEPA nutzt/operationalisiert Komponenten, für die es akademische Evidenz gibt. Akademische Fundierung der Momentum-Komponente: Jegadeesh & Titman (1993, "Returns to Buying Winners and Selling Losers", Journal of Finance, 48(1), 65-91) liefern die zentrale empirische Grundlage für Cross-Sectional Momentum — Aktien mit relativ starker vergangener Performance zeigen über 3-12 Monate tendenziell weitere relative Stärke. George & Hwang (2004, "The 52-Week High and Momentum Investing", Journal of Finance, 59(5), 2145-2176) zeigen, dass die Nähe zum 52-Wochen-Hoch einen erheblichen Teil der Momentum-Rendite erklärt — DATENKANAL-HINWEIS (KORRIGIERT 09.09.2026 — eigener Fund: eine erste Verifikation hatte pctFromHigh52 faelschlich als komplett unverfuegbar eingestuft, Ursache war ein Extraktionsfehler bei Feldnamen mit Ziffern): der exakte Feldname "pctFromHigh52" erreicht diesen Datenkanal nicht, ABER das inhaltlich gleichwertige Feld "dist52wHigh" (Abstand zum 52-Wochen-Hoch in %) ist tatsaechlich vorhanden und kann als Naehe-zum-Hoch-Signal genutzt werden — zusaetzlich zu RS-Rating als Leadership-Proxy. Moskowitz, Ooi & Pedersen (2012, "Time Series Momentum", Journal of Financial Economics, 104(2), 228-250) zeigen Momentum-Persistenz auch als Time-Series-Phänomen (nicht nur Cross-Sectional) über verschiedene Assetklassen. Asness, Moskowitz & Pedersen (2013, "Value and Momentum Everywhere", Journal of Finance, 68(3), 929-985) finden Momentum-Prämien über acht unterschiedliche Märkte und Assetklassen — Momentum ist damit keine bloße Chart-Eigenheit einzelner Aktienmärkte, sondern eine robuste, breit auftretende Eigenschaft. Hong, Lim & Stein (2000, "Bad News Travels Slowly: Size, Analyst Coverage, and the Profitability of Momentum Strategies", Journal of Finance) liefern eine mögliche verhaltensökonomische Erklärung (langsame Informationsverbreitung, insbesondere bei negativen Nachrichten). Hintergrundwissen zur Momentum-Messung generell (Antonacci, "Dual Momentum Investing", akademisch etabliert, aber primär für Asset-Klassen-Rotation, nicht Einzeltitel-Picking): ein 12-Monats-Lookback gilt in der akademischen Literatur als der am besten geeignete Standard-Betrachtungszeitraum für Momentum-Messung. WICHTIGE BEGRIFFS-KLARSTELLUNGEN (gelten für EIC genauso wie für Public — _eicMasterPrompt() liest KEINE separaten risikenText-/tradeoffKontext-/kriterienDifferenzierungText-Felder, deshalb hier im principle verankert): Nähe zum 52-Wochen-Hoch ist bei Momentum/SEPA-Setups KEIN eigenständiges Warnsignal — im Gegenteil, ein Titel nahe am Hoch kann ein sehr starkes Trendsignal sein (Minervini-Logik: Stärke zeigt sich gerade nahe an neuen Hochs). NIEMALS aus einem Sideways-Regime eine Aussage über künftige "prolongierte Rücksetzer" ableiten (Ebene-3-Prognose ohne Beleg) — rein deskriptiv bleiben: ein geringer Abstand ist mit hoher relativer Kursposition vereinbar, ein größerer Abstand NIEMALS als "laufende Korrektur" oder als "Kurspuffer" im Risikosinn framen — beides bleiben Trade-off-Seiten, keine Wertung über künftigen Kursverlauf. Falls mehrere Top-Titel identische Composite-/SEPA-Scores teilen: NICHT daraus schließen, dass auch alle übrigen (niedriger bewerteten) Titel im Universum die Kriterien gleichwertig erfüllen — Score-Gleichstand unter den Top-Titeln ist etwas anderes als Kriterien-Gleichstand über das gesamte Universum; solche Titel konsequent als "Top-Kohorte" bezeichnen, nicht als Ergebnis einer strikten Rangfolge.';
+        var principleText = 'Momentum/SEPA-Setups folgen der Minervini-Methode (Stage-2-Analyse): gesucht werden Aktien in einer bereits bestätigten Aufwärtsphase (Stage 2) — erkennbar an einer bullischen Anordnung der gleitenden Durchschnitte, starker relativer Stärke gegenüber dem Gesamtmarkt und einem Volumenmuster, das eher Akkumulation als Distribution zeigt. Die Strategie kauft keine fallenden Kurse, sondern bereits etablierte Trends — idealerweise beim ersten Rücksetzer zum EMA50 statt am ersten Ausbruchsimpuls selbst. Reines Direktinvestment ohne Hebel und ohne Optionskomponente: die Rendite kommt ausschließlich aus der Kursbewegung der Aktie selbst. Pivot Point (Minervini): der optimale Einstiegspunkt ist der Moment, in dem der Kurs durch die obere Grenze einer Konsolidierung ("Base") mit ansteigendem Volumen ausbricht — so nah wie möglich am Pivot kaufen, ohne dem Kurs um mehr als wenige Prozentpunkte hinterherzujagen (UIQ berechnet weder einen Pivot noch ein Ausbruchsereignis — dieses Kriterium ist in den UIQ-Daten nicht geprüft). Stop-Loss (Minervini): niemals mehr als 8-10% unter Einstieg (harte Obergrenze), Faustregel meist 7-8%; sein tatsächlich realisierter Durchschnittsverlust liegt bei ca. 4-5% (Hälfte des Maximums) bei durchschnittlichem Gewinn von ca. 15% — ein Chance-Risiko-Verhältnis von grob 3:1, das bereits bei einer Trefferquote von nur ca. einem Drittel profitabel ist. Sobald eine Position einen Gewinn erreicht, der ein Vielfaches des ursprünglichen Stop-Loss beträgt, wird der Stop auf Breakeven nachgezogen (kein fixer Prozentwert, sondern ein Verhältnis zum eigenen Risiko). (Stop-Loss-, Verlust-, Gewinn- und Trefferquoten-Angaben: Angaben des Autors, nicht von UIQ geprüft; Fundstelle im öffentlichen Literaturverzeichnis von UIQ noch nicht hinterlegt.) WICHTIGE METHODISCHE KLARSTELLUNG (ERGÄNZT 09.09.2026): Momentum als solches ist akademisch breit validiert — Minervini/SEPA selbst ist dagegen KEINE wissenschaftlich validierte Faktortheorie, sondern operationalisiert mehrere empirisch/theoretisch bekannte Komponenten (Momentum, relative Stärke, Trendpersistenz, Breakouts, Volumenbestätigung) zu einem regelbasierten, praktischen Entry-Framework. NIEMALS formulieren "die wissenschaftliche Literatur bestätigt Minervini" — stattdessen: Minervini/SEPA nutzt/operationalisiert Komponenten, für die es akademische Evidenz gibt. Akademische Fundierung der Momentum-Komponente: Jegadeesh & Titman (1993, "Returns to Buying Winners and Selling Losers", Journal of Finance, 48(1), 65-91) liefern die zentrale empirische Grundlage für Cross-Sectional Momentum — Aktien mit relativ starker vergangener Performance zeigen über 3-12 Monate tendenziell weitere relative Stärke. George & Hwang (2004, "The 52-Week High and Momentum Investing", Journal of Finance, 59(5), 2145-2176) zeigen, dass die Nähe zum 52-Wochen-Hoch einen erheblichen Teil der Momentum-Rendite erklärt — DATENKANAL-HINWEIS (KORRIGIERT 09.09.2026 — eigener Fund: eine erste Verifikation hatte pctFromHigh52 faelschlich als komplett unverfuegbar eingestuft, Ursache war ein Extraktionsfehler bei Feldnamen mit Ziffern): der exakte Feldname "pctFromHigh52" erreicht diesen Datenkanal nicht, ABER das inhaltlich gleichwertige Feld "dist52wHigh" (Abstand zum 52-Wochen-Hoch in %) ist tatsaechlich vorhanden und kann als Naehe-zum-Hoch-Signal genutzt werden — zusaetzlich zu RS-Rating als Leadership-Proxy. Moskowitz, Ooi & Pedersen (2012, "Time Series Momentum", Journal of Financial Economics, 104(2), 228-250) zeigen Momentum-Persistenz auch als Time-Series-Phänomen (nicht nur Cross-Sectional) über verschiedene Assetklassen. Asness, Moskowitz & Pedersen (2013, "Value and Momentum Everywhere", Journal of Finance, 68(3), 929-985) finden Momentum-Prämien über acht unterschiedliche Märkte und Assetklassen — Momentum ist damit keine bloße Chart-Eigenheit einzelner Aktienmärkte, sondern eine robuste, breit auftretende Eigenschaft. Hong, Lim & Stein (2000, "Bad News Travels Slowly: Size, Analyst Coverage, and the Profitability of Momentum Strategies", Journal of Finance) liefern eine mögliche verhaltensökonomische Erklärung (langsame Informationsverbreitung, insbesondere bei negativen Nachrichten). Hintergrundwissen zur Momentum-Messung generell (Antonacci, "Dual Momentum Investing", akademisch etabliert, aber primär für Asset-Klassen-Rotation, nicht Einzeltitel-Picking): ein 12-Monats-Lookback gilt in der akademischen Literatur als der am besten geeignete Standard-Betrachtungszeitraum für Momentum-Messung. WICHTIGE BEGRIFFS-KLARSTELLUNGEN (gelten für EIC genauso wie für Public — _eicMasterPrompt() liest KEINE separaten risikenText-/tradeoffKontext-/kriterienDifferenzierungText-Felder, deshalb hier im principle verankert): Nähe zum 52-Wochen-Hoch ist bei Momentum/SEPA-Setups KEIN eigenständiges Warnsignal — im Gegenteil, ein Titel nahe am Hoch kann ein sehr starkes Trendsignal sein (Minervini-Logik: Stärke zeigt sich gerade nahe an neuen Hochs). NIEMALS aus einem Sideways-Regime eine Aussage über künftige "prolongierte Rücksetzer" ableiten (Ebene-3-Prognose ohne Beleg) — rein deskriptiv bleiben: ein geringer Abstand ist mit hoher relativer Kursposition vereinbar, ein größerer Abstand NIEMALS als "laufende Korrektur" oder als "Kurspuffer" im Risikosinn framen — beides bleiben Trade-off-Seiten, keine Wertung über künftigen Kursverlauf. Falls mehrere Top-Titel identische Composite-/SEPA-Scores teilen: NICHT daraus schließen, dass auch alle übrigen (niedriger bewerteten) Titel im Universum die Kriterien gleichwertig erfüllen — Score-Gleichstand unter den Top-Titeln ist etwas anderes als Kriterien-Gleichstand über das gesamte Universum; solche Titel konsequent als "Top-Kohorte" bezeichnen, nicht als Ergebnis einer strikten Rangfolge.';
         if (!ctx.isEic) {
           return _publicNinePointPrompt(ctx, {
             rolle: 'Du analysierst Aktien nach Minervini/SEPA-Momentum-Kriterien (Stage-2-Trend, relative Stärke) auf Basis technischer Kennzahlen. Reines Direktinvestment ohne Hebel und ohne Optionskomponente.',
@@ -7157,7 +7268,7 @@ Das ist der eigentliche Mehrwert des EIC-Modus.
 
   // ── PUBLIC API ─────────────────────────────────────────────────────────────
   const KoPrompts = {
-    VERSION: '2.55.0',
+    VERSION: '2.56.0',
 
     STRATEGIES,
     KI_ANTI_HALLUZINATION,
