@@ -1,6 +1,9 @@
 /**
  * ko-prompts.js — UnderlyingIQ Strategy Prompts Module
  * ══════════════════════════════════════════════════════════════════
+ *  Nachtrag 2.57.1 (02.12.2026, Review №82): j1 um den Grundsatz ergänzt, dass UIQ
+ *  kein klassisches VCP bestätigt (jede nicht verneinte VCP-Bestätigung unzulässig,
+ *  unabhängig vom VolKontr) — deckungsgleich mit Spezifikation und Klassifikator.
  *  Version: 2.57.0 (02.12.2026) — SUITE №82 Q1/Q2/Q5 (Prüf-Branch impl-82-eingabe-begriffe,
  *  nicht deployt). Nur Prompt-Texte: j1 nennt das neue Eingabe-Kennzeichen
  *  „Preisverengung✓“ und stellt klar, dass es keine VCP-Bestätigung ist; neu j7
@@ -4175,7 +4178,12 @@ Das bedeutet konkret:
       + '20-Tage-Schnitt): Werte ab 1,0 = kein Volumenrückgang; Werte unter 1,0 '
       + '= unter dem Schnitt; erst Werte unter 0,6 bezeichnet UIQ als stark '
       + 'zurückgegangenes Volumen. NIEMALS „bestätigtes VCP“, „klassisches VCP“ '
-      + 'oder „bestätigte VCP-Muster“ allein aus der Preisverengung ableiten.\n'
+      + 'oder „bestätigte VCP-Muster“ allein aus der Preisverengung ableiten. '
+      + 'Grundsatz (SUITE №82 Q4, 02.12.2026): UIQ BESTÄTIGT KEIN klassisches '
+      + 'VCP-Muster. UIQ erkennt Preisverengung und Trend; das Volumen wird '
+      + 'separat ausgewiesen. Eine nicht verneinte Behauptung, ein klassisches '
+      + 'VCP sei bestätigt, liegt vor, sei erfüllt oder vollständig, ist daher '
+      + 'unzulässig — unabhängig vom VolKontr-Wert.\n'
       + '  j2) AUSBRUCH/PIVOT: UIQ berechnet weder einen Pivot noch ein '
       + 'Ausbruchsereignis. VCP-BrkVol ist nur das Volumenverhältnis des '
       + 'LETZTEN Handelstags zum 20-Tage-Schnitt — so benennen, NIEMALS '
@@ -7314,7 +7322,7 @@ Das ist der eigentliche Mehrwert des EIC-Modus.
 
   // ── PUBLIC API ─────────────────────────────────────────────────────────────
   const KoPrompts = {
-    VERSION: '2.57.0',
+    VERSION: '2.57.1',
 
     STRATEGIES,
     KI_ANTI_HALLUZINATION,
